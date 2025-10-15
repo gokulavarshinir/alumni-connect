@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Auth</title>
+</head>
+<body>
+    <h1>Test Authentication</h1>
+    
+    <div>
+        <h3>Register</h3>
+        <input type="text" id="regName" placeholder="Name" value="Test User">
+        <input type="email" id="regEmail" placeholder="Email" value="test@example.com">
+        <input type="password" id="regPassword" placeholder="Password" value="password123">
+        <select id="regRole">
+            <option value="student">Student</option>
+            <option value="alumni">Alumni</option>
+        </select>
+        <button onclick="register()">Register</button>
+    </div>
+    
+    <div>
+        <h3>Login</h3>
+        <input type="email" id="loginEmail" placeholder="Email" value="test@example.com">
+        <input type="password" id="loginPassword" placeholder="Password" value="password123">
+        <button onclick="login()">Login</button>
+    </div>
+    
+    <div>
+        <h3>Test /me endpoint</h3>
+        <button onclick="testMe()">Test Me</button>
+    </div>
+    
+    <div id="results"></div>
+    
+    <script>
+        let token = localStorage.getItem('token');
+        
+        async function register() {
+            const name = document.getElementById('regName').value;
+            const email = document.getElementById('regEmail').value;
+            const password = document.getElementById('regPassword').value;
+            const role = document.getElementById('regRole').value;
+            
+            try {
+                const response = await fetch('http://localhost:4001/api/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, password, role })
+                });
+                
+                const data = await response.json();
+                document.getElementById('results').innerHTML = '<h4>Register Result:</h4><pre>' + JSON.stringify(data, null, 2) + '</pre>';
+                
+                if (data.token) {
+                    token = data.token;
+                    localStorage.setItem('token', token);
+                }
+            } catch (error) {
+                document.getElementById('results').innerHTML = '<h4>Register Error:</h4>' + error.message;
+            }
+        }
+        
+        async function login() {
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            try {
+                const response = await fetch('http://localhost:4001/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                
+                const data = await response.json();
+                document.getElementById('results').innerHTML = '<h4>Login Result:</h4><pre>' + JSON.stringify(data, null, 2) + '</pre>';
+                
+                if (data.token) {
+                    token = data.token;
+                    localStorage.setItem('token', token);
+                }
+            } catch (error) {
+                document.getElementById('results').innerHTML = '<h4>Login Error:</h4>' + error.message;
+            }
+        }
+        
+        async function testMe() {
+            if (!token) {
+                document.getElementById('results').innerHTML = '<h4>No token available</h4>';
+                return;
+            }
+            
+            try {
+                const response = await fetch('http://localhost:4001/api/auth/me', {
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                const data = await response.json();
+                document.getElementById('results').innerHTML = '<h4>Me Result:</h4><pre>' + JSON.stringify(data, null, 2) + '</pre>';
+            } catch (error) {
+                document.getElementById('results').innerHTML = '<h4>Me Error:</h4>' + error.message;
+            }
+        }
+        
+        // Show current token
+        document.getElementById('results').innerHTML = '<h4>Current token:</h4>' + (token || 'none');
+    </script>
+</body>
+</html>
